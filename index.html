@@ -1,156 +1,669 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VPLAY Premium</title>
-
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Survival World</title>
 <style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07130d;color:white;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+button{font-family:inherit;cursor:pointer}
+#startScreen,#gameOver,#rotate{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:#000}
+#startScreen h1{font-size:clamp(35px,7vw,65px);margin:0;color:#75f5a3;text-shadow:0 0 25px #24bd69}
+#startScreen p{color:#aaa;padding:0 15px}
+.mainBtn{border:0;border-radius:14px;padding:15px 45px;background:#20b968;color:#001b0b;font-size:18px;font-weight:bold;box-shadow:0 5px 0 #116b3c}
+#rotate{display:none;z-index:30;background:#020604}
+.phone{width:48px;height:82px;border:4px solid #67ed9d;border-radius:12px;margin-bottom:25px;animation:turn 1.5s infinite alternate}
+@keyframes turn{to{transform:rotate(90deg)}}
 
-body {
-  min-height: 100vh;
-  background: #080b0a;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 15px;
-  font-family: Arial, sans-serif;
+#videoBox{
+ position:fixed;top:14px;right:14px;
+ width:min(38vw,340px);aspect-ratio:16/9;
+ z-index:4;overflow:hidden;border-radius:14px;
+ border:2px solid #65d994;background:#000;
+ box-shadow:0 5px 20px #0008;
 }
+#gameVideo{width:100%;height:100%;object-fit:cover;display:block}
 
-/* PREMIUM LOADING */
-#loading {
-  position: fixed;
-  inset: 0;
-  background: #080b0a;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-direction: column;
-  z-index: 99;
-  transition: opacity .8s ease, visibility .8s;
-}
-
-#loading.hide {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.logo {
-  font-size: 35px;
-  font-weight: 900;
-  letter-spacing: 5px;
-  animation: pulse 1.5s infinite;
-}
-
-.logo span {
-  color: #00d99a;
-}
-
-.loading-text {
-  color: #718078;
-  font-size: 10px;
-  letter-spacing: 4px;
-  margin-top: 18px;
-}
-
-.loader {
-  width: 180px;
-  height: 3px;
-  background: #202a24;
-  border-radius: 20px;
-  margin-top: 25px;
-  overflow: hidden;
-}
-
-.progress {
-  height: 100%;
-  width: 0;
-  background: #00d99a;
-  box-shadow: 0 0 15px #00d99a;
-  animation: load 2.5s ease forwards;
-}
-
-@keyframes load {
-  to { width: 100%; }
-}
-
-@keyframes pulse {
-  50% { opacity: .5; }
-}
-
-/* VIDEO PLAYER */
-.player {
-  width: 100%;
-  max-width: 1000px;
-  background: #101512;
-  padding: 8px;
-  border: 1px solid #26372e;
-  border-radius: 17px;
-  box-shadow: 0 20px 60px #0009;
-  opacity: 0;
-  transform: translateY(15px) scale(.97);
-  transition: 1s ease;
-}
-
-.player.show {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-
-video {
-  display: block;
-  width: 100%;
-  max-height: 85vh;
-  background: #000;
-  border-radius: 11px;
-}
+#hud{position:fixed;top:12px;left:12px;z-index:5;display:none;gap:8px;flex-wrap:wrap}
+.stat{padding:9px 13px;border-radius:12px;background:#071b12dd;border:1px solid #287b4d;font-size:14px;font-weight:bold}
+#controls{position:fixed;inset:auto 0 18px;display:none;justify-content:space-between;align-items:end;padding:0 22px;z-index:5;pointer-events:none}
+.controlGroup{display:flex;gap:12px;align-items:end}
+.ctrl{width:65px;height:65px;border-radius:22px;border:2px solid #ffffff50;background:#102e20dd;color:white;font-size:25px;font-weight:bold;pointer-events:auto;user-select:none}
+.ctrl:active{background:#239b59}
+#jump{width:76px;height:76px;background:#176c42}
+#run{width:60px;height:60px;font-size:17px}
+#message{position:fixed;top:22%;left:50%;transform:translateX(-50%);z-index:6;color:#fff;font-weight:bold;font-size:22px;text-shadow:0 2px 8px #000;pointer-events:none}
+#gameOver{display:none}
+#gameOver h1{color:#ff7777}
+@media(orientation:portrait){#rotate{display:flex}}
 </style>
 </head>
-
 <body>
 
-<!-- LOADING -->
-<div id="loading">
-  <div class="logo">V<span>PLAY</span></div>
+<canvas id="game"></canvas>
 
-  <div class="loading-text">
-    PREPARING EXPERIENCE
-  </div>
-
-  <div class="loader">
-    <div class="progress"></div>
-  </div>
+<div id="videoBox">
+ <video id="gameVideo" autoplay loop playsinline preload="auto">
+  <source src="https://www.image2url.com/r2/default/videos/1796892347089-857dc9bb-3a97-48e2-a59d-e38b3dc3fd51.webm" type="video/webm">
+ </video>
 </div>
 
-<!-- VIDEO -->
-<div class="player" id="player">
+<div id="rotate">
+ <div class="phone"></div>
+ <h2>Putar HP Kamu</h2>
+ <p>Gunakan mode landscape untuk bermain.</p>
+</div>
 
-  <video controls playsinline preload="metadata">
-    <source
-      src="https://raw.githubusercontent.com/CIh23E/Game/refs/heads/main/video.mp4"
-      type="video/mp4">
-    Your browser does not support video.
-  </video>
+<div id="startScreen">
+ <h1>SURVIVAL WORLD</h1>
+ <p>Jelajahi dunia, kumpulkan koin, dan kalahkan monster!</p>
+ <button class="mainBtn" id="play">MULAI BERMAIN</button>
+</div>
 
+<div id="hud">
+ <div class="stat">🪙 <span id="coins">0</span></div>
+ <div class="stat">❤️ <span id="lives">3</span></div>
+ <div class="stat">🏆 <span id="score">0</span></div>
+</div>
+
+<div id="message"></div>
+
+<div id="controls">
+ <div class="controlGroup">
+  <button class="ctrl" id="left">◀</button>
+  <button class="ctrl" id="right">▶</button>
+ </div>
+ <div class="controlGroup">
+  <button class="ctrl" id="run">RUN</button>
+  <button class="ctrl" id="jump">↑</button>
+ </div>
+</div>
+
+<div id="gameOver">
+ <h1>GAME OVER</h1>
+ <p>Petualanganmu sudah berakhir.</p>
+ <p>Skor: <b id="finalScore">0</b></p>
+ <button class="mainBtn" id="restart">MAIN LAGI</button>
 </div>
 
 <script>
-window.addEventListener("load", function() {
-  setTimeout(function() {
-    document.getElementById("loading")
-      .classList.add("hide");
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
 
-    document.getElementById("player")
-      .classList.add("show");
-  }, 2600);
+const video=document.getElementById("gameVideo");
+
+/* =================================
+   PENGATURAN VOLUME VIDEO
+   UBAH ANGKA DI BAWAH INI
+   0.0 = 0%
+   0.5 = 50%
+   1.0 = 100%
+================================= */
+
+video.volume=1.0;
+video.muted=false;
+
+function playVideo(){
+ video.volume=1.0;
+ video.muted=false;
+ video.play().catch(()=>{
+  // Browser mungkin meminta interaksi pengguna
+ });
+}
+
+/* GAME ENGINE */
+
+let W=0,H=0;
+const WORLD=7000;
+let camera=0,playing=false;
+let coins=0,score=0,lives=3;
+let platforms=[],coinList=[],monsters=[],decor=[],particles=[];
+let lastTime=0,messageTimer=0;
+
+const input={left:false,right:false,run:false,jump:false};
+
+const player={
+ x:100,y:0,w:34,h:58,
+ vx:0,vy:0,onGround:false,face:1,anim:0
+};
+
+function floorY(){return H*.79}
+
+function resize(){
+ const oldFloor=H?floorY():0;
+ W=canvas.width=window.innerWidth;
+ H=canvas.height=window.innerHeight;
+
+ if(platforms.length){
+  const delta=floorY()-oldFloor;
+  platforms.forEach(p=>p.y+=delta);
+  monsters.forEach(m=>m.y+=delta);
+  coinList.forEach(c=>c.y+=delta);
+  player.y+=delta;
+ }
+ checkOrientation();
+}
+
+function checkOrientation(){
+ document.getElementById("rotate").style.display=
+ window.innerHeight>window.innerWidth?"flex":"none";
+}
+
+function makeWorld(){
+ platforms=[];
+ coinList=[];
+ monsters=[];
+ decor=[];
+ particles=[];
+
+ const ground=floorY();
+ platforms.push({x:0,y:ground,w:1000,h:100});
+
+ let x=1000;
+
+ while(x<WORLD){
+  const gap=Math.random()<.14?90+Math.random()*75:0;
+  const width=400+Math.random()*350;
+  const start=x+gap;
+  const end=start+width;
+
+  platforms.push({x:start,y:ground,w:width,h:100});
+
+  for(let cx=start+65;cx<end-35;cx+=85){
+   if(Math.random()<.75){
+    coinList.push({
+     x:cx,y:ground-65-Math.random()*45,
+     r:11,got:false,phase:Math.random()*6
+    });
+   }
+  }
+
+  if(start>1200&&Math.random()<.85){
+   const mx=start+100+Math.random()*Math.max(20,width-200);
+   monsters.push({
+    x:mx,y:ground-30,start:mx,
+    dir:1,range:55,alive:true,
+    phase:Math.random()*6
+   });
+  }
+
+  x=end;
+ }
+
+ for(let i=0;i<180;i++){
+  decor.push({
+   x:Math.random()*WORLD,
+   h:25+Math.random()*65,
+   size:15+Math.random()*20
+  });
+ }
+
+ for(let i=0;i<5;i++){
+  coinList.push({
+   x:WORLD-350+i*45,
+   y:ground-100,r:12,got:false,phase:0
+  });
+ }
+}
+
+function resetGame(){
+ coins=0;score=0;lives=3;camera=0;
+
+ player.x=100;
+ player.y=floorY()-player.h;
+ player.vx=0;player.vy=0;
+ player.onGround=true;
+ player.face=1;player.anim=0;
+
+ input.left=input.right=input.run=input.jump=false;
+
+ makeWorld();
+ updateHUD();
+ playing=true;
+ playVideo();
+
+ document.getElementById("startScreen").style.display="none";
+ document.getElementById("gameOver").style.display="none";
+ document.getElementById("hud").style.display="flex";
+ document.getElementById("controls").style.display="flex";
+}
+
+function updateHUD(){
+ document.getElementById("coins").textContent=coins;
+ document.getElementById("lives").textContent=lives;
+ document.getElementById("score").textContent=score;
+}
+
+function say(text){
+ document.getElementById("message").textContent=text;
+ messageTimer=70;
+}
+
+function particle(x,y,color){
+ for(let i=0;i<8;i++){
+  particles.push({
+   x,y,vx:(Math.random()-.5)*5,
+   vy:-Math.random()*5,life:25,color
+  });
+ }
+}
+
+function update(dt){
+ if(!playing)return;
+
+ const speed=input.run?5.8:3.7;
+ const oldY=player.y;
+
+ if(input.left){
+  player.vx=-speed;player.face=-1;
+ }else if(input.right){
+  player.vx=speed;player.face=1;
+ }else{
+  player.vx*=.78;
+ }
+
+ player.x+=player.vx*dt;
+ player.x=Math.max(0,Math.min(WORLD-player.w,player.x));
+
+ if(input.jump&&player.onGround){
+  player.vy=-12.5;
+  player.onGround=false;
+  particle(player.x+player.w/2,player.y+player.h,"#b8e9c8");
+ }
+
+ input.jump=false;
+
+ player.vy+=.58*dt;
+ player.vy=Math.min(player.vy,14);
+ player.y+=player.vy*dt;
+ player.onGround=false;
+
+ for(const p of platforms){
+  const overlap=player.x+player.w>p.x&&player.x<p.x+p.w;
+  const crossedTop=oldY+player.h<=p.y+8&&player.y+player.h>=p.y;
+
+  if(overlap&&crossedTop&&player.vy>=0){
+   player.y=p.y-player.h;
+   player.vy=0;
+   player.onGround=true;
+  }
+ }
+
+ for(const c of coinList){
+  if(c.got)continue;
+
+  const dx=player.x+player.w/2-c.x;
+  const dy=player.y+player.h/2-c.y;
+
+  if(Math.hypot(dx,dy)<34){
+   c.got=true;
+   coins++;
+   score+=10;
+   particle(c.x,c.y,"#ffd95e");
+   updateHUD();
+  }
+ }
+
+ for(const m of monsters){
+  if(!m.alive)continue;
+
+  m.x+=m.dir*.8*dt;
+
+  if(m.x>m.start+m.range)m.dir=-1;
+  if(m.x<m.start-m.range)m.dir=1;
+
+  const hit=
+   player.x+player.w>m.x&&
+   player.x<m.x+35&&
+   player.y+player.h>m.y&&
+   player.y<m.y+30;
+
+  if(hit){
+   if(player.vy>0&&oldY+player.h<=m.y+13){
+    m.alive=false;
+    player.vy=-8;
+    score+=50;
+    particle(m.x+15,m.y,"#8df26b");
+    say("+50 MONSTER!");
+    updateHUD();
+   }else{
+    lives--;
+    updateHUD();
+    player.x=Math.max(0,player.x-90);
+    player.vy=-6;
+    m.alive=false;
+    say("AWAS MONSTER!");
+
+    if(lives<=0)endGame();
+   }
+  }
+ }
+
+ if(player.y>H+180){
+  lives--;
+  updateHUD();
+
+  if(lives<=0){
+   endGame();
+  }else{
+   player.x=Math.max(100,camera+80);
+   player.y=floorY()-player.h;
+   player.vy=0;
+   player.vx=0;
+   player.onGround=true;
+   say("KAMU JATUH! -1 NYAWA");
+  }
+ }
+
+ if(player.x>=WORLD-100){
+  score+=100;
+  say("LEVEL SELESAI!");
+  endGame();
+ }
+
+ player.anim+=Math.abs(player.vx)*.08*dt;
+ camera=player.x-W*.35;
+ camera=Math.max(0,Math.min(WORLD-W,camera));
+
+ for(const p of particles){
+  p.x+=p.vx*dt;
+  p.y+=p.vy*dt;
+  p.vy+=.2*dt;
+  p.life-=dt;
+ }
+
+ particles=particles.filter(p=>p.life>0);
+
+ if(messageTimer>0){
+  messageTimer-=dt;
+  if(messageTimer<=0){
+   document.getElementById("message").textContent="";
+  }
+ }
+}
+
+function endGame(){
+ playing=false;
+ document.getElementById("controls").style.display="none";
+ document.getElementById("gameOver").style.display="flex";
+ document.getElementById("finalScore").textContent=score;
+}
+
+function drawBackground(){
+ const g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,"#68b9d5");
+ g.addColorStop(.65,"#b5e4bd");
+ g.addColorStop(1,"#e0d7a4");
+
+ ctx.fillStyle=g;
+ ctx.fillRect(0,0,W,H);
+
+ ctx.fillStyle="#fff2b1";
+ ctx.beginPath();
+ ctx.arc(W*.8,H*.18,35,0,Math.PI*2);
+ ctx.fill();
+
+ for(let i=0;i<5;i++){
+  ctx.fillStyle=i%2?"#73b68a":"#579d78";
+  ctx.beginPath();
+  ctx.moveTo(0,H*.72);
+
+  for(let x=0;x<=W+20;x+=20){
+   ctx.lineTo(x,H*.65+Math.sin((x+i*150)*.006)*35+i*3);
+  }
+
+  ctx.lineTo(W,H);
+  ctx.lineTo(0,H);
+  ctx.fill();
+ }
+}
+
+function drawTrees(){
+ for(const d of decor){
+  const sx=d.x-camera;
+  if(sx<-100||sx>W+100)continue;
+
+  const base=floorY();
+
+  ctx.fillStyle="#65462d";
+  ctx.fillRect(sx-5,base-d.h*.65,10,d.h*.65);
+
+  ctx.fillStyle="#237447";
+  ctx.beginPath();
+  ctx.arc(sx,base-d.h*.7,d.size,0,Math.PI*2);
+  ctx.arc(sx-12,base-d.h*.6,d.size*.7,0,Math.PI*2);
+  ctx.arc(sx+13,base-d.h*.6,d.size*.7,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle="#52a85c";
+  ctx.beginPath();
+  ctx.arc(sx-5,base-d.h*.75,d.size*.35,0,Math.PI*2);
+  ctx.fill();
+ }
+}
+
+function drawPlatforms(){
+ for(const p of platforms){
+  const x=p.x-camera;
+  if(x+p.w<-50||x>W+50)continue;
+
+  ctx.fillStyle="#70492c";
+  ctx.fillRect(x,p.y,p.w,p.h);
+
+  ctx.fillStyle="#32854c";
+  ctx.fillRect(x,p.y,p.w,12);
+
+  ctx.fillStyle="#55b86c";
+  ctx.fillRect(x,p.y,p.w,4);
+
+  ctx.fillStyle="#9a7044";
+  for(let i=12;i<p.w;i+=45){
+   ctx.fillRect(x+i,p.y+25+(i%3)*12,5,4);
+  }
+ }
+}
+
+function drawCoins(){
+ for(const c of coinList){
+  if(c.got)continue;
+
+  const x=c.x-camera;
+  if(x<-30||x>W+30)continue;
+
+  const spin=Math.abs(Math.sin(Date.now()*.006+c.phase));
+
+  ctx.save();
+  ctx.translate(x,c.y);
+  ctx.scale(.45+spin*.55,1);
+
+  ctx.fillStyle="#ffbb25";
+  ctx.beginPath();
+  ctx.arc(0,0,c.r,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.strokeStyle="#fff0a0";
+  ctx.lineWidth=3;
+  ctx.stroke();
+
+  ctx.fillStyle="#fff3b1";
+  ctx.fillRect(-2,-6,4,12);
+  ctx.restore();
+ }
+}
+
+function drawMonsters(){
+ for(const m of monsters){
+  if(!m.alive)continue;
+
+  const x=m.x-camera;
+  if(x<-60||x>W+60)continue;
+
+  const bob=Math.sin(Date.now()*.009+m.phase)*2;
+
+  ctx.fillStyle="#49c94f";
+  ctx.beginPath();
+  ctx.roundRect(x,m.y+bob,35,30,12);
+  ctx.fill();
+
+  ctx.fillStyle="white";
+  ctx.beginPath();
+  ctx.arc(x+10,m.y+10+bob,5,0,Math.PI*2);
+  ctx.arc(x+25,m.y+10+bob,5,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle="#173d22";
+  ctx.beginPath();
+  ctx.arc(x+11,m.y+11+bob,2,0,Math.PI*2);
+  ctx.arc(x+26,m.y+11+bob,2,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle="#174b29";
+  ctx.fillRect(x+12,m.y+21+bob,12,3);
+ }
+}
+
+function drawPlayer(){
+ const x=player.x-camera;
+ const y=player.y;
+ const moving=Math.abs(player.vx)>.5;
+ const step=moving?Math.sin(player.anim)*5:0;
+
+ ctx.save();
+ ctx.translate(x+player.w/2,y);
+
+ if(player.face<0)ctx.scale(-1,1);
+
+ ctx.fillStyle="#183e2a55";
+ ctx.beginPath();
+ ctx.ellipse(0,player.h+3,22,5,0,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.strokeStyle="#263e36";
+ ctx.lineWidth=7;
+ ctx.lineCap="round";
+ ctx.beginPath();
+ ctx.moveTo(-8,player.h-15);
+ ctx.lineTo(-9+step,player.h);
+ ctx.moveTo(8,player.h-15);
+ ctx.lineTo(9-step,player.h);
+ ctx.stroke();
+
+ ctx.fillStyle="#2677d8";
+ ctx.beginPath();
+ ctx.roundRect(-14,19,28,27,8);
+ ctx.fill();
+
+ ctx.strokeStyle="#e9b58a";
+ ctx.lineWidth=6;
+ ctx.beginPath();
+ ctx.moveTo(-13,25);
+ ctx.lineTo(-18,38+step);
+ ctx.moveTo(13,25);
+ ctx.lineTo(18,38-step);
+ ctx.stroke();
+
+ ctx.fillStyle="#efc49b";
+ ctx.beginPath();
+ ctx.arc(0,12,14,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.fillStyle="#49301e";
+ ctx.beginPath();
+ ctx.arc(0,7,14,Math.PI,Math.PI*2);
+ ctx.fill();
+ ctx.fillRect(-13,5,7,7);
+
+ ctx.fillStyle="#242424";
+ ctx.beginPath();
+ ctx.arc(5,12,2,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.strokeStyle="#8d4c3a";
+ ctx.lineWidth=1.5;
+ ctx.beginPath();
+ ctx.arc(5,17,4,.2,1.5);
+ ctx.stroke();
+
+ ctx.restore();
+}
+
+function drawParticles(){
+ for(const p of particles){
+  ctx.globalAlpha=Math.max(0,p.life/25);
+  ctx.fillStyle=p.color;
+  ctx.beginPath();
+  ctx.arc(p.x-camera,p.y,4,0,Math.PI*2);
+  ctx.fill();
+ }
+ ctx.globalAlpha=1;
+}
+
+function draw(){
+ drawBackground();
+ ctx.save();
+ drawTrees();
+ drawPlatforms();
+ drawCoins();
+ drawMonsters();
+ drawPlayer();
+ drawParticles();
+ ctx.restore();
+}
+
+function loop(time=0){
+ const dt=Math.min((time-lastTime)/16.67||1,2);
+ lastTime=time;
+ update(dt);
+ draw();
+ requestAnimationFrame(loop);
+}
+
+function bindHold(id,key){
+ const el=document.getElementById(id);
+
+ el.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  input[key]=true;
+  el.setPointerCapture(e.pointerId);
+ });
+
+ const release=e=>{
+  e.preventDefault();
+  input[key]=false;
+ };
+
+ el.addEventListener("pointerup",release);
+ el.addEventListener("pointercancel",release);
+ el.addEventListener("lostpointercapture",()=>input[key]=false);
+}
+
+bindHold("left","left");
+bindHold("right","right");
+bindHold("run","run");
+
+document.getElementById("jump").addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ input.jump=true;
 });
-</script>
 
+document.getElementById("play").onclick=resetGame;
+document.getElementById("restart").onclick=resetGame;
+
+window.addEventListener("resize",resize);
+window.addEventListener("orientationchange",()=>{
+ setTimeout(resize,250);
+});
+
+resize();
+makeWorld();
+player.y=floorY()-player.h;
+player.onGround=true;
+requestAnimationFrame(loop);
+
+playVideo();
+</script>
 </body>
 </html>
